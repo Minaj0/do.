@@ -1,19 +1,69 @@
 'use client'
-import { Plus } from 'lucide-react'
-import React, { useState } from 'react'
+import { Moon, Plus, Sun } from 'lucide-react'
+import React, { useEffect, useState } from 'react'
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from './ui/dialog'
+import { toast } from 'sonner'
+import { useTodoContext } from '@/lib/TodosContext'
+import { useTheme } from 'next-themes'
+
 
 const Navbar = () => {
-
     const [isOpen, setIsOpen] = useState(false);
     const [task, setTask] = useState('');
+    const { addTask } = useTodoContext();
+    const { theme, systemTheme, setTheme } = useTheme();
+    const [mounted, setMounted] = useState(false);
 
-    console.log(task);
-    
+    const currentTheme = theme === 'system' ? systemTheme : theme;
+
+    useEffect(() => {
+        setMounted(true);
+    }, [])
+
+    if (!mounted) {
+        return null;
+    }
+
+    const handleTask = async () => {
+        if (!task.trim()) {
+            toast.error('Task cannot be empty');
+            return
+        }
+
+        try {
+            await addTask(task);
+            setTask(''),
+                setIsOpen(false)
+            toast.success('Task added successfully!');
+        } catch (error) {
+            toast.error('Failed to add task.');
+        }
+    }
+
     return (
         <div className='flex justify-between container mx-auto py-3 items-center'>
             {/* brand */}
-            <img src="/do.svg" className='h-20 w-20' alt="" />
+            {currentTheme === 'dark' ? (
+                <img src='/do1.svg' className='h-20 w-20' />
+            )
+                :
+                (
+                    <img src="/do.svg" className='h-20 w-20' alt="" />
+                )
+            }
+
+
+            {/* darkmode */}
+            <div className='ms-auto mr-3'>
+                {currentTheme === 'dark' ? (
+                    <Sun className='text-gray-500' onClick={() => setTheme('light')} />
+                )
+                    : (
+                        <Moon className='text-gray-500' onClick={() => setTheme('dark')} />
+                    )
+                }
+            </div>
+
             {/* cta */}
             <Dialog open={isOpen} onOpenChange={setIsOpen}>
                 <button
@@ -30,10 +80,15 @@ const Navbar = () => {
                         type="text"
                         placeholder='enter your task'
                         onChange={(e) => setTask(e.target.value)}
+                        required
                     />
-                <button className='border rounded-sm w-fit p-1 flex justify-center items-center mx-auto'>
-                    Submit
-                </button>
+                    <button
+                        className='border rounded-sm w-fit p-1 flex justify-center items-center mx-auto'
+                        onClick={handleTask}
+                        type='submit'
+                    >
+                        Submit
+                    </button>
                 </DialogContent>
             </Dialog>
         </div>
